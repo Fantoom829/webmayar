@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مفاجأة ليكي ❤️</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: Tahoma, Arial, sans-serif;
+      color: #fff; background: #16070d; overflow-x: hidden;
+    }
+    #bgVideo {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; z-index: -3;
+    }
+    .video-shade {
+      position: fixed; inset: 0; z-index: -2;
+      background: linear-gradient(135deg, rgba(20,0,10,.76), rgba(80,0,25,.60));
+    }
+    .hearts {
+      position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: -1;
+    }
+    .heart {
+      position: absolute; bottom: -40px; opacity: .55;
+      animation: rise linear infinite; color: #ff6b91;
+    }
+    @keyframes rise {
+      from { transform: translateY(0) rotate(0deg); opacity: 0; }
+      15% { opacity: .65; }
+      to { transform: translateY(-115vh) rotate(25deg); opacity: 0; }
+    }
+    .wrap {
+      min-height: 100vh; display: grid; place-items: center;
+      padding: 24px 14px;
+    }
+    .card {
+      width: min(570px, 100%); padding: 30px 24px;
+      background: rgba(25, 5, 15, .76); border: 1px solid rgba(255,255,255,.22);
+      border-radius: 24px; text-align: center;
+      box-shadow: 0 18px 70px rgba(0,0,0,.38);
+      backdrop-filter: blur(10px);
+    }
+    h1 { margin: 0 0 12px; font-size: clamp(27px, 6vw, 40px); }
+    p { line-height: 1.8; color: #ffe3ec; }
+    .sub { margin-bottom: 22px; }
+    input, textarea {
+      width: 100%; border: 1px solid rgba(255,255,255,.3);
+      border-radius: 13px; padding: 14px; margin: 9px 0;
+      background: rgba(255,255,255,.12); color: white; font-size: 16px;
+      outline: none; text-align: center;
+    }
+    input::placeholder, textarea::placeholder { color: #f4c8d6; }
+    button {
+      border: 0; border-radius: 14px; padding: 13px 24px; margin-top: 12px;
+      color: white; background: linear-gradient(135deg, #ff356b, #c60045);
+      font-size: 17px; font-weight: bold; cursor: pointer;
+      box-shadow: 0 8px 22px rgba(255,30,95,.25);
+    }
+    button:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .hidden { display: none !important; }
+    .choice {
+      display: block; width: 100%; margin: 10px 0; text-align: right;
+      background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.22);
+      box-shadow: none; font-weight: normal;
+    }
+    .choice:hover { background: rgba(255,255,255,.23); }
+    #feedback { min-height: 30px; font-weight: bold; margin-top: 12px; }
+    .good { color: #9dffbd; }
+    .bad { color: #ffb0bd; }
+    .progress { color: #ffd3e0; font-size: 14px; margin-bottom: 12px; }
+    .small { font-size: 13px; opacity: .85; }
+  </style>
+</head>
+<body>
+  <video id="bgVideo" autoplay muted loop playsinline>
+    <source src="mayar.mp4" type="video/mp4">
+  </video>
+  <div class="video-shade"></div>
+  <div class="hearts" id="hearts"></div>
+
+  <main class="wrap">
+    <section class="card">
+      <div id="login">
+        <h1>في مفاجأة ليكي ❤️</h1>
+        <p class="sub">بس الأول… اكتبي كلمة السر عشان تفتحيها ✨</p>
+        <input id="password" type="password" placeholder="كلمة السر" autocomplete="off">
+        <button onclick="unlock()">افتحي المفاجأة ❤️</button>
+        <p id="loginError" class="bad"></p>
+        <p class="small">خلي الصوت مقفول أو افتحيه من إعدادات الفيديو لو حبيتي.</p>
+      </div>
+
+      <div id="intro" class="hidden">
+        <h1>أهلاً يا ميار ❤️</h1>
+        <p>يلا نشوف إنتِ عارفاني قد إيه؟ جاوبي على الأسئلة، وهتعرفي صح ولا غلط بعد كل إجابة 😉</p>
+        <button onclick="startQuiz()">يلا نبدأ</button>
+      </div>
+
+      <div id="quiz" class="hidden">
+        <div class="progress" id="progress"></div>
+        <h1 id="question"></h1>
+        <div id="choices"></div>
+        <div id="feedback"></div>
+        <button id="nextBtn" class="hidden" onclick="nextQuestion()">كمّلي ❤️</button>
+      </div>
+
+      <div id="result" class="hidden">
+        <h1>خلصنا يا ميار ❤️</h1>
+        <p id="scoreText"></p>
+        <p>وسؤال أخير من غير اختيارات… إيه أكتر حاجة بتحبيها فيا؟</p>
+        <textarea id="lastAnswer" rows="3" placeholder="اكتبي إجابتك هنا..."></textarea>
+        <button onclick="finish()">إرسال الإجابة ❤️</button>
+        <p id="finalMessage"></p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // كلمة السر المطلوبة
+    const SITE_PASSWORD = "4/9/2026";
+
+    const questions = [
+      { q: "إيه أكتر أكلة بحبها؟", options: ["البيتزا", "المندي", "الكشري", "الشاورما"], answer: 1 },
+      { q: "إيه لوني المفضل؟", options: ["الأزرق", "الأسود", "الأحمر", "الأبيض"], answer: 2 },
+      { q: "إيه أكتر حاجة بتضايقني؟", options: ["الكذب", "الكرف", "الزحمة", "التأخير"], answer: 1 },
+      { q: "إيه حلمي؟", options: ["أسافر", "أشتري عربية", "أتجوز ميار", "أبقى غني"], answer: 2 }
+    ];
+
+    let current = 0, score = 0, answered = false;
+
+    function show(id) {
+      ["login", "intro", "quiz", "result"].forEach(x =>
+        document.getElementById(x).classList.toggle("hidden", x !== id)
+      );
+    }
+
+    function unlock() {
+      const value = document.getElementById("password").value;
+      if (value === SITE_PASSWORD) {
+        show("intro");
+        document.getElementById("loginError").textContent = "";
+        const video = document.getElementById("bgVideo");
+        video.play().catch(() => {});
+      } else {
+        document.getElementById("loginError").textContent = "كلمة السر مش صح، جربي تاني ❤️";
+      }
+    }
+
+    document.getElementById("password").addEventListener("keydown", e => {
+      if (e.key === "Enter") unlock();
+    });
+
+    function startQuiz() {
+      current = 0; score = 0;
+      show("quiz");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      answered = false;
+      const item = questions[current];
+      document.getElementById("progress").textContent = `السؤال ${current + 1} من ${questions.length}`;
+      document.getElementById("question").textContent = item.q;
+      document.getElementById("feedback").textContent = "";
+      document.getElementById("feedback").className = "";
+      document.getElementById("nextBtn").classList.add("hidden");
+      const choices = document.getElementById("choices");
+      choices.innerHTML = "";
+      item.options.forEach((option, index) => {
+        const btn = document.createElement("button");
+        btn.className = "choice";
+        btn.textContent = option;
+        btn.onclick = () => choose(index);
+        choices.appendChild(btn);
+      });
+    }
+
+    function choose(index) {
+      if (answered) return;
+      answered = true;
+      const item = questions[current];
+      const buttons = document.querySelectorAll(".choice");
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        b.style.opacity = ".7";
+        if (i === item.answer) b.style.borderColor = "#9dffbd";
+      });
+      const feedback = document.getElementById("feedback");
+      if (index === item.answer) {
+        score++;
+        feedback.textContent = "إجابة صح! شاطرة ❤️";
+        feedback.className = "good";
+      } else {
+        feedback.textContent = `مش دي 😅 الإجابة الصح: ${item.options[item.answer]}`;
+        feedback.className = "bad";
+      }
+      document.getElementById("nextBtn").classList.remove("hidden");
+    }
+
+    function nextQuestion() {
+      current++;
+      if (current < questions.length) renderQuestion();
+      else {
+        show("result");
+        document.getElementById("scoreText").textContent =
+          `جبتي ${score} من ${questions.length} إجابات صح! ❤️`;
+      }
+    }
+
+    function finish() {
+      const answer = document.getElementById("lastAnswer").value.trim();
+      document.getElementById("finalMessage").textContent = answer
+        ? "إجابتك وصلت في المفاجأة دي ❤️"
+        : "حتى لو مش عارفة تكتبي، وجودك في المفاجأة كفاية ❤️";
+    }
+
+    // قلوب متحركة في الخلفية
+    const hearts = document.getElementById("hearts");
+    setInterval(() => {
+      const heart = document.createElement("span");
+      heart.className = "heart";
+      heart.textContent = Math.random() > .5 ? "❤" : "♡";
+      heart.style.left = Math.random() * 100 + "vw";
+      heart.style.fontSize = (14 + Math.random() * 24) + "px";
+      heart.style.animationDuration = (7 + Math.random() * 7) + "s";
+      hearts.appendChild(heart);
+      setTimeout(() => heart.remove(), 15000);
+    }, 550);
+  </script>
+</body>
+</html>
